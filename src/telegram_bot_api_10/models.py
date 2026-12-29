@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any
 from uuid import uuid4
-
 
 logger = logging.getLogger(__name__)
 
-BotApiTransport = Callable[[str, Dict[str, Any]], Awaitable[Dict[str, Any]]]
-BotApiUpdateHandler = Callable[[Dict[str, Any]], Awaitable[Any]]
+BotApiTransport = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
+BotApiUpdateHandler = Callable[[dict[str, Any]], Awaitable[Any]]
 
 
-BOT_API_10_ALLOWED_UPDATES: List[str] = [
+BOT_API_10_ALLOWED_UPDATES: list[str] = [
     "message",
     "edited_message",
     "callback_query",
@@ -50,9 +50,9 @@ class GuestMessageContext:
     update_id: int
     guest_query_id: str
     text: str
-    caller_user: Dict[str, Any]
-    caller_chat: Dict[str, Any]
-    raw_message: Dict[str, Any]
+    caller_user: dict[str, Any]
+    caller_chat: dict[str, Any]
+    raw_message: dict[str, Any]
 
 
 class TelegramBotAPIError(RuntimeError):
@@ -61,8 +61,8 @@ class TelegramBotAPIError(RuntimeError):
         method: str,
         description: str,
         *,
-        error_code: Optional[int] = None,
-        parameters: Optional[Dict[str, Any]] = None,
+        error_code: int | None = None,
+        parameters: dict[str, Any] | None = None,
     ):
         super().__init__(f"{method} failed: {description}")
         self.method = method
@@ -71,7 +71,7 @@ class TelegramBotAPIError(RuntimeError):
         self.parameters = parameters or {}
 
 
-FEATURE_MATRIX: List[TelegramAIFeature] = [
+FEATURE_MATRIX: list[TelegramAIFeature] = [
     TelegramAIFeature(
         key="guest_mode",
         title_uz="Guest Mode: Oisha istalgan chatda @username orqali chaqiriladi",
@@ -196,11 +196,11 @@ FEATURE_MATRIX: List[TelegramAIFeature] = [
 ]
 
 
-def feature_matrix_payload() -> List[Dict[str, Any]]:
+def feature_matrix_payload() -> list[dict[str, Any]]:
     return [asdict(item) for item in FEATURE_MATRIX]
 
 
-def clean_payload(payload: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def clean_payload(payload: dict[str, Any] | None) -> dict[str, Any]:
     if not payload:
         return {}
     return {key: value for key, value in payload.items() if value is not None}
@@ -210,11 +210,11 @@ def build_text_article_result(
     text: str,
     *,
     title: str = "Oisha javobi",
-    result_id: Optional[str] = None,
-    parse_mode: Optional[str] = "HTML",
-    description: Optional[str] = None,
-) -> Dict[str, Any]:
-    input_message_content: Dict[str, Any] = {
+    result_id: str | None = None,
+    parse_mode: str | None = "HTML",
+    description: str | None = None,
+) -> dict[str, Any]:
+    input_message_content: dict[str, Any] = {
         "message_text": text or " ",
         "link_preview_options": {"is_disabled": True},
     }
@@ -230,16 +230,16 @@ def build_text_article_result(
 
 
 def build_input_rich_message(
-    text: Optional[str] = None,
-    blocks: Optional[List[Dict[str, Any]]] = None,
-) -> Dict[str, Any]:
+    text: str | None = None,
+    blocks: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Assemble an InputRichMessage dict for sendRichMessage (Bot API 10.1).
 
     ``blocks`` is a list of InputRichBlock* dicts (paragraph, section heading,
     table, block quotation, list, …). At least one of ``text``/``blocks`` should
     be provided; empty values are stripped so the payload stays minimal.
     """
-    payload: Dict[str, Any] = {}
+    payload: dict[str, Any] = {}
     if text:
         payload["text"] = text
     if blocks:
@@ -247,23 +247,23 @@ def build_input_rich_message(
     return payload
 
 
-def rich_paragraph(text: str) -> Dict[str, Any]:
+def rich_paragraph(text: str) -> dict[str, Any]:
     """Convenience InputRichBlockParagraph block."""
     return {"type": "paragraph", "text": text}
 
 
-def rich_section_heading(text: str, *, size: int = 3) -> Dict[str, Any]:
+def rich_section_heading(text: str, *, size: int = 3) -> dict[str, Any]:
     """Convenience InputRichBlockHeading block (Bot API 10.1+ live type='heading')."""
     return {"type": "heading", "text": text, "size": size}
 
 
 def rich_expandable_blockquote(
-    blocks: List[Dict[str, Any]],
+    blocks: list[dict[str, Any]],
     *,
-    credit: Optional[Any] = None,
-) -> Dict[str, Any]:
+    credit: Any | None = None,
+) -> dict[str, Any]:
     """Bot API 10.5 InputRichBlockExpandableBlockQuotation with nested rich blocks."""
-    payload: Dict[str, Any] = {"type": "expandable_blockquote", "blocks": list(blocks)}
+    payload: dict[str, Any] = {"type": "expandable_blockquote", "blocks": list(blocks)}
     if credit is not None:
         payload["credit"] = credit
     return payload
@@ -277,7 +277,7 @@ def build_bot_invite_link(bot_username: str) -> str:
     return f"https://t.me/botinvite/{clean}"
 
 
-def extract_write_access_allowed_context(update: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def extract_write_access_allowed_context(update: dict[str, Any]) -> dict[str, Any] | None:
     """Extract Bot API 10.5 WriteAccessAllowed service message (including inviter)."""
     message = update.get("message") or update.get("business_message")
     if not isinstance(message, dict):
@@ -296,7 +296,7 @@ def extract_write_access_allowed_context(update: Dict[str, Any]) -> Optional[Dic
     }
 
 
-def extract_guest_message_context(update: Dict[str, Any]) -> Optional[GuestMessageContext]:
+def extract_guest_message_context(update: dict[str, Any]) -> GuestMessageContext | None:
     message = update.get("guest_message")
     if not isinstance(message, dict):
         return None
@@ -314,14 +314,14 @@ def extract_guest_message_context(update: Dict[str, Any]) -> Optional[GuestMessa
     )
 
 
-def classify_update(update: Dict[str, Any]) -> str:
+def classify_update(update: dict[str, Any]) -> str:
     for update_type in BOT_API_10_ALLOWED_UPDATES:
         if update_type in update:
             return update_type
     return "unknown"
 
 
-def build_offline_feature_status() -> Dict[str, Any]:
+def build_offline_feature_status() -> dict[str, Any]:
     return {
         "bot_api_version_target": "10.0",
         "bot_api_latest_supported": "10.5",
@@ -350,7 +350,7 @@ def build_offline_feature_status() -> Dict[str, Any]:
     }
 
 
-def build_live_feature_status(me: Dict[str, Any]) -> Dict[str, Any]:
+def build_live_feature_status(me: dict[str, Any]) -> dict[str, Any]:
     return {
         "guest_mode": bool(me.get("supports_guest_queries")),
         "business_chat_automation": bool(me.get("can_connect_to_business")),

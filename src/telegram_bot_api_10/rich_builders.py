@@ -8,19 +8,20 @@ Builders and update extractors for Telegram Bot API 9.1–10.5 payloads:
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 ALLOWED_BUTTON_STYLES = ("danger", "success", "primary")
 
 
 def build_input_checklist(
     title: str,
-    tasks: Sequence[Tuple[int, str] | Dict[str, Any]],
+    tasks: Sequence[tuple[int, str] | dict[str, Any]],
     *,
-    parse_mode: Optional[str] = None,
-    others_can_add_tasks: Optional[bool] = None,
-    others_can_mark_tasks_as_done: Optional[bool] = True,
-) -> Dict[str, Any]:
+    parse_mode: str | None = None,
+    others_can_add_tasks: bool | None = None,
+    others_can_mark_tasks_as_done: bool | None = True,
+) -> dict[str, Any]:
     """Build an InputChecklist dict (Bot API 9.1, 1–30 tasks, each text 1–100 chars)."""
     clean_title = (title or "").strip()[:255]
     if not clean_title:
@@ -28,7 +29,7 @@ def build_input_checklist(
     if not tasks or len(tasks) > 30:
         raise ValueError("Checklist must contain between 1 and 30 tasks")
 
-    built_tasks: List[Dict[str, Any]] = []
+    built_tasks: list[dict[str, Any]] = []
     seen_ids: set[int] = set()
     for item in tasks:
         if isinstance(item, dict):
@@ -45,12 +46,12 @@ def build_input_checklist(
         if not task_text:
             raise ValueError(f"Task {task_id} text cannot be empty")
         seen_ids.add(task_id)
-        entry: Dict[str, Any] = {"id": task_id, "text": task_text}
+        entry: dict[str, Any] = {"id": task_id, "text": task_text}
         if task_pm:
             entry["parse_mode"] = task_pm
         built_tasks.append(entry)
 
-    payload: Dict[str, Any] = {"title": clean_title, "tasks": built_tasks}
+    payload: dict[str, Any] = {"title": clean_title, "tasks": built_tasks}
     if parse_mode:
         payload["parse_mode"] = parse_mode
     if others_can_add_tasks is not None:
@@ -60,7 +61,7 @@ def build_input_checklist(
     return payload
 
 
-def extract_checklist_tasks_done(update: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def extract_checklist_tasks_done(update: dict[str, Any]) -> dict[str, Any] | None:
     """Extract Bot API 9.1 ChecklistTasksDone service message from an Update."""
     message = update.get("message") or update.get("business_message")
     if not isinstance(message, dict):
@@ -82,17 +83,17 @@ def extract_checklist_tasks_done(update: Dict[str, Any]) -> Optional[Dict[str, A
 def build_styled_inline_button(
     text: str,
     *,
-    style: Optional[str] = None,
-    icon_custom_emoji_id: Optional[str] = None,
-    callback_data: Optional[str] = None,
-    url: Optional[str] = None,
-    copy_text: Optional[str] = None,
+    style: str | None = None,
+    icon_custom_emoji_id: str | None = None,
+    callback_data: str | None = None,
+    url: str | None = None,
+    copy_text: str | None = None,
     disabled: bool = False,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Build a Bot API 9.4/10.3 InlineKeyboardButton with color style or DisabledButton."""
     if style is not None and style not in ALLOWED_BUTTON_STYLES:
         raise ValueError(f"Unsupported button style: {style}")
-    btn: Dict[str, Any] = {"text": text}
+    btn: dict[str, Any] = {"text": text}
     if style is not None:
         btn["style"] = style
     if icon_custom_emoji_id is not None:
@@ -116,10 +117,10 @@ def build_date_time_entity(
     length: int,
     unix_time: int,
     *,
-    date_time_format: Optional[str] = None,
-) -> Dict[str, Any]:
+    date_time_format: str | None = None,
+) -> dict[str, Any]:
     """Build a Bot API 9.5 date_time MessageEntity for localized/relative timestamps."""
-    entity: Dict[str, Any] = {
+    entity: dict[str, Any] = {
         "type": "date_time",
         "offset": int(offset),
         "length": int(length),
@@ -138,11 +139,11 @@ def rich_table(
     is_bordered: bool = True,
     is_striped: bool = True,
     is_compact: bool = True,
-    caption: Optional[str] = None,
-) -> Dict[str, Any]:
+    caption: str | None = None,
+) -> dict[str, Any]:
     """Build an InputRichBlockTable (Bot API 10.1/10.3) with RichBlockTableCell matrix."""
     num_set = set(numeric_cols)
-    cells: List[List[Dict[str, Any]]] = []
+    cells: list[list[dict[str, Any]]] = []
     if headers:
         header_row = [
             {
@@ -163,7 +164,7 @@ def rich_table(
                 for idx, val in enumerate(row)
             ]
         )
-    block: Dict[str, Any] = {"type": "table", "cells": cells}
+    block: dict[str, Any] = {"type": "table", "cells": cells}
     if is_bordered:
         block["is_bordered"] = True
     if is_striped:
@@ -175,21 +176,21 @@ def rich_table(
     return block
 
 
-def rich_button_row(buttons: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+def rich_button_row(buttons: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """Build an InputRichBlockButtons block (Bot API 10.3)."""
     return {"type": "buttons", "buttons": list(buttons)}
 
 
 def build_ephemeral_parameters(
     *,
-    receiver_user_id: Optional[int] = None,
-    callback_query_id: Optional[str] = None,
-    replace_callback_query_message: Optional[bool] = None,
-) -> Dict[str, Any]:
+    receiver_user_id: int | None = None,
+    callback_query_id: str | None = None,
+    replace_callback_query_message: bool | None = None,
+) -> dict[str, Any]:
     """Build Bot API 10.3/10.4 EphemeralMessageParameters dict."""
     if receiver_user_id is None and not callback_query_id:
         raise ValueError("Either receiver_user_id or callback_query_id is required")
-    params: Dict[str, Any] = {}
+    params: dict[str, Any] = {}
     if receiver_user_id is not None:
         params["receiver_user_id"] = int(receiver_user_id)
     if callback_query_id:
@@ -199,7 +200,7 @@ def build_ephemeral_parameters(
     return params
 
 
-def extract_stopped_message_generation(update: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def extract_stopped_message_generation(update: dict[str, Any]) -> dict[str, Any] | None:
     """Extract Bot API 10.3 MessageGenerationStopped update."""
     stopped = update.get("stopped_message_generation")
     if not isinstance(stopped, dict):
