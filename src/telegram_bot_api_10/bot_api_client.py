@@ -4,7 +4,9 @@ TelegramBotAPI10Client implementation for Telegram Bot API 10 features.
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Iterable, List, Optional
+from collections.abc import Iterable
+from typing import Any
+
 import httpx
 
 from telegram_bot_api_10.bot_api_extensions import (
@@ -28,14 +30,14 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         *,
         base_url: str = "https://api.telegram.org",
         timeout: float = 15.0,
-        transport: Optional[BotApiTransport] = None,
+        transport: BotApiTransport | None = None,
     ):
         self.token = token.strip()
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.transport = transport
 
-    async def call(self, method: str, payload: Optional[Dict[str, Any]] = None) -> Any:
+    async def call(self, method: str, payload: dict[str, Any] | None = None) -> Any:
         cleaned = clean_payload(payload)
         if self.transport is not None:
             response_payload = await self.transport(method, cleaned)
@@ -67,22 +69,22 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
             )
         return response_payload.get("result")
 
-    async def get_me(self) -> Dict[str, Any]:
+    async def get_me(self) -> dict[str, Any]:
         result = await self.call("getMe")
         return result if isinstance(result, dict) else {}
 
-    async def get_webhook_info(self) -> Dict[str, Any]:
+    async def get_webhook_info(self) -> dict[str, Any]:
         result = await self.call("getWebhookInfo")
         return result if isinstance(result, dict) else {}
 
     async def get_updates(
         self,
         *,
-        offset: Optional[int] = None,
+        offset: int | None = None,
         timeout: int = 25,
         limit: int = 100,
-        allowed_updates: Optional[Iterable[str]] = None,
-    ) -> List[Dict[str, Any]]:
+        allowed_updates: Iterable[str] | None = None,
+    ) -> list[dict[str, Any]]:
         result = await self.call(
             "getUpdates",
             {
@@ -98,8 +100,8 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         self,
         url: str,
         *,
-        secret_token: Optional[str] = None,
-        allowed_updates: Optional[Iterable[str]] = None,
+        secret_token: str | None = None,
+        allowed_updates: Iterable[str] | None = None,
         drop_pending_updates: bool = False,
     ) -> bool:
         result = await self.call(
@@ -116,8 +118,8 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
     async def answer_guest_query(
         self,
         guest_query_id: str,
-        result: Dict[str, Any],
-    ) -> Dict[str, Any]:
+        result: dict[str, Any],
+    ) -> dict[str, Any]:
         sent = await self.call(
             "answerGuestQuery",
             {"guest_query_id": guest_query_id, "result": result},
@@ -130,10 +132,10 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         draft_id: int,
         *,
         text: str = "",
-        message_thread_id: Optional[int] = None,
-        parse_mode: Optional[str] = None,
-        can_stop: Optional[bool] = None,
-        keep_on_stop: Optional[bool] = None,
+        message_thread_id: int | None = None,
+        parse_mode: str | None = None,
+        can_stop: bool | None = None,
+        keep_on_stop: bool | None = None,
     ) -> bool:
         result = await self.call(
             "sendMessageDraft",
@@ -154,9 +156,9 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         chat_id: int,
         text: str,
         *,
-        message_thread_id: Optional[int] = None,
-        parse_mode: Optional[str] = "HTML",
-    ) -> Dict[str, Any]:
+        message_thread_id: int | None = None,
+        parse_mode: str | None = "HTML",
+    ) -> dict[str, Any]:
         message = await self.call(
             "sendMessage",
             {
@@ -173,10 +175,10 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         bot_username: str,
         text: str,
         *,
-        business_connection_id: Optional[str] = None,
-        reply_parameters: Optional[Dict[str, Any]] = None,
-        parse_mode: Optional[str] = "HTML",
-    ) -> Dict[str, Any]:
+        business_connection_id: str | None = None,
+        reply_parameters: dict[str, Any] | None = None,
+        parse_mode: str | None = "HTML",
+    ) -> dict[str, Any]:
         username = bot_username if bot_username.startswith("@") else f"@{bot_username}"
         message = await self.call(
             "sendMessage",
@@ -190,7 +192,7 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         )
         return message if isinstance(message, dict) else {}
 
-    async def get_managed_bot_access_settings(self, user_id: int) -> Dict[str, Any]:
+    async def get_managed_bot_access_settings(self, user_id: int) -> dict[str, Any]:
         result = await self.call(
             "getManagedBotAccessSettings",
             {"user_id": user_id},
@@ -202,7 +204,7 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         user_id: int,
         *,
         is_access_restricted: bool,
-        added_user_ids: Optional[List[int]] = None,
+        added_user_ids: list[int] | None = None,
     ) -> bool:
         result = await self.call(
             "setManagedBotAccessSettings",
@@ -226,7 +228,7 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         user_id: int,
         *,
         limit: int = 20,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         bounded_limit = max(1, min(int(limit), 20))
         result = await self.call(
             "getUserPersonalChatMessages",
@@ -250,8 +252,8 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         self,
         chat_id: int | str,
         *,
-        user_id: Optional[int] = None,
-        actor_chat_id: Optional[int | str] = None,
+        user_id: int | None = None,
+        actor_chat_id: int | str | None = None,
     ) -> bool:
         """Remove an actor's recent reactions in a chat (Bot API 10, actor-scoped)."""
         result = await self.call(
@@ -264,16 +266,16 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
         self,
         chat_id: int | str,
         question: str,
-        options: List[Dict[str, Any]],
+        options: list[dict[str, Any]],
         *,
         is_anonymous: bool = True,
         type: str = "regular",
         allows_multiple_answers: bool = False,
-        members_only: Optional[bool] = None,
-        country_codes: Optional[List[str]] = None,
+        members_only: bool | None = None,
+        country_codes: list[str] | None = None,
         disable_notification: bool = False,
-        message_thread_id: Optional[int] = None,
-    ) -> Dict[str, Any]:
+        message_thread_id: int | None = None,
+    ) -> dict[str, Any]:
         """Send poll with Bot API 10 limit parameters (members_only, country_codes)."""
         result = await self.call(
             "sendPoll",
@@ -294,18 +296,18 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
 
     async def send_ephemeral_message(
         self,
-        chat_id: Optional[int | str],
+        chat_id: int | str | None,
         text: str,
         *,
-        receiver_user_id: Optional[int] = None,
-        callback_query_id: Optional[str] = None,
-        replace_callback_query_message: Optional[bool] = None,
-        ephemeral_message_parameters: Optional[Dict[str, Any]] = None,
-        message_thread_id: Optional[int] = None,
-        parse_mode: Optional[str] = "HTML",
-        reply_markup: Optional[Dict[str, Any]] = None,
+        receiver_user_id: int | None = None,
+        callback_query_id: str | None = None,
+        replace_callback_query_message: bool | None = None,
+        ephemeral_message_parameters: dict[str, Any] | None = None,
+        message_thread_id: int | None = None,
+        parse_mode: str | None = "HTML",
+        reply_markup: dict[str, Any] | None = None,
         disable_notification: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Send a message visible only to one user (Bot API 10.2–10.4)."""
         result = await self.call(
             "sendMessage",
@@ -338,15 +340,15 @@ class TelegramBotAPI10Client(BotAPIExtensionsMixin):
     async def send_rich_message(
         self,
         chat_id: int | str,
-        rich_message: Dict[str, Any],
+        rich_message: dict[str, Any],
         *,
-        business_connection_id: Optional[str] = None,
-        message_thread_id: Optional[int] = None,
-        reply_parameters: Optional[Dict[str, Any]] = None,
-        link_preview_options: Optional[Dict[str, Any]] = None,
-        reply_markup: Optional[Dict[str, Any]] = None,
-        effect_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        business_connection_id: str | None = None,
+        message_thread_id: int | None = None,
+        reply_parameters: dict[str, Any] | None = None,
+        link_preview_options: dict[str, Any] | None = None,
+        reply_markup: dict[str, Any] | None = None,
+        effect_id: str | None = None,
+    ) -> dict[str, Any]:
         """Send a block-structured rich message (Bot API 10.1+ ``sendRichMessage``)."""
         result = await self.call(
             "sendRichMessage",
