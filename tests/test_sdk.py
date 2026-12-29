@@ -1,5 +1,10 @@
 import pytest
-from telegram_bot_api_10 import TelegramBotAPI10Client, build_input_checklist, rich_section_heading
+
+from telegram_bot_api_10 import (
+    TelegramBotAPI10Client,
+    build_input_checklist,
+    rich_section_heading,
+)
 
 
 def test_builders():
@@ -19,5 +24,5 @@ async def test_client_transport():
 
     client = TelegramBotAPI10Client("test-token", transport=transport)
     res = await client.call("getMe", {})
-    assert res["ok"] is True
+    assert res is True
     assert calls[0][0] == "getMe"
