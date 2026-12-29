@@ -9,7 +9,7 @@ Covers:
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 ALLOWED_FORUM_ICON_COLORS = (
     7322096,   # 0x6FB9F0 (Blue)
@@ -24,7 +24,7 @@ ALLOWED_FORUM_ICON_COLORS = (
 class BotAPIExtensionsMixin:
     """Mixin adding Bot API 9.0–10.5 methods to TelegramBotAPI10Client."""
 
-    async def call(self, method: str, payload: Optional[Dict[str, Any]] = None) -> Any:
+    async def call(self, method: str, payload: dict[str, Any] | None = None) -> Any:
         raise NotImplementedError
 
     async def read_business_message(
@@ -47,7 +47,7 @@ class BotAPIExtensionsMixin:
     async def delete_business_messages(
         self,
         business_connection_id: str,
-        message_ids: List[int],
+        message_ids: list[int],
     ) -> bool:
         """Delete 1–100 messages on behalf of a business account (Bot API 9.0)."""
         if not message_ids or len(message_ids) > 100:
@@ -65,14 +65,14 @@ class BotAPIExtensionsMixin:
         self,
         business_connection_id: str,
         chat_id: int | str,
-        checklist: Dict[str, Any],
+        checklist: dict[str, Any],
         *,
-        disable_notification: Optional[bool] = None,
-        protect_content: Optional[bool] = None,
-        message_effect_id: Optional[str] = None,
-        reply_parameters: Optional[Dict[str, Any]] = None,
-        reply_markup: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        disable_notification: bool | None = None,
+        protect_content: bool | None = None,
+        message_effect_id: str | None = None,
+        reply_parameters: dict[str, Any] | None = None,
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Send a native interactive checklist (Bot API 9.1 ``sendChecklist``)."""
         result = await self.call(
             "sendChecklist",
@@ -94,10 +94,10 @@ class BotAPIExtensionsMixin:
         business_connection_id: str,
         chat_id: int,
         message_id: int,
-        checklist: Dict[str, Any],
+        checklist: dict[str, Any],
         *,
-        reply_markup: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        reply_markup: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Edit an existing native checklist (Bot API 9.1 ``editMessageChecklist``)."""
         result = await self.call(
             "editMessageChecklist",
@@ -116,9 +116,9 @@ class BotAPIExtensionsMixin:
         chat_id: int | str,
         name: str,
         *,
-        icon_color: Optional[int] = None,
-        icon_custom_emoji_id: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        icon_color: int | None = None,
+        icon_custom_emoji_id: str | None = None,
+    ) -> dict[str, Any]:
         """Create a topic in a forum supergroup or 1-on-1 private chat (Bot API 9.3/9.4)."""
         clean_name = (name or "").strip()
         if not clean_name or len(clean_name) > 128:
@@ -141,8 +141,8 @@ class BotAPIExtensionsMixin:
         chat_id: int | str,
         message_thread_id: int,
         *,
-        name: Optional[str] = None,
-        icon_custom_emoji_id: Optional[str] = None,
+        name: str | None = None,
+        icon_custom_emoji_id: str | None = None,
     ) -> bool:
         """Edit name or icon of a topic in a supergroup or private chat (Bot API 9.3/9.4)."""
         result = await self.call(
@@ -161,7 +161,7 @@ class BotAPIExtensionsMixin:
         chat_id: int | str,
         user_id: int,
         *,
-        tag: Optional[str] = None,
+        tag: str | None = None,
     ) -> bool:
         """Assign or remove a custom tag (0-16 chars) for a group member (Bot API 9.5)."""
         if tag is not None and len(tag) > 16:
@@ -180,11 +180,11 @@ class BotAPIExtensionsMixin:
         self,
         chat_id: int,
         draft_id: int,
-        rich_message: Dict[str, Any],
+        rich_message: dict[str, Any],
         *,
-        message_thread_id: Optional[int] = None,
-        can_stop: Optional[bool] = None,
-        keep_on_stop: Optional[bool] = None,
+        message_thread_id: int | None = None,
+        can_stop: bool | None = None,
+        keep_on_stop: bool | None = None,
     ) -> bool:
         """Stream a rich message draft with optional Stop button (Bot API 10.1/10.3)."""
         result = await self.call(
@@ -204,11 +204,11 @@ class BotAPIExtensionsMixin:
         self,
         ephemeral_message_id: int,
         *,
-        chat_id: Optional[int | str] = None,
-        text: Optional[str] = None,
-        parse_mode: Optional[str] = "HTML",
-        rich_message: Optional[Dict[str, Any]] = None,
-        reply_markup: Optional[Dict[str, Any]] = None,
+        chat_id: int | str | None = None,
+        text: str | None = None,
+        parse_mode: str | None = "HTML",
+        rich_message: dict[str, Any] | None = None,
+        reply_markup: dict[str, Any] | None = None,
     ) -> Any:
         """Edit an ephemeral message in-place with text or rich_message (Bot API 10.3)."""
         return await self.call(
@@ -226,21 +226,21 @@ class BotAPIExtensionsMixin:
     async def set_my_settings(
         self,
         *,
-        supports_inline_queries: Optional[bool] = None,
-        inline_query_placeholder: Optional[str] = None,
-        needs_inline_query_location: Optional[bool] = None,
-        inline_feedback_share_denominator: Optional[int] = None,
-        can_join_groups: Optional[bool] = None,
-        can_read_all_group_messages: Optional[bool] = None,
-        can_connect_to_business: Optional[bool] = None,
-        can_manage_bots: Optional[bool] = None,
-        supports_guest_queries: Optional[bool] = None,
-        supports_join_request_queries: Optional[bool] = None,
-        has_topics_enabled: Optional[bool] = None,
-        allows_users_to_create_topics: Optional[bool] = None,
-        has_topic_sidebar: Optional[bool] = None,
-        can_communicate_with_bots: Optional[bool] = None,
-        callback_query_mode: Optional[str] = None,
+        supports_inline_queries: bool | None = None,
+        inline_query_placeholder: str | None = None,
+        needs_inline_query_location: bool | None = None,
+        inline_feedback_share_denominator: int | None = None,
+        can_join_groups: bool | None = None,
+        can_read_all_group_messages: bool | None = None,
+        can_connect_to_business: bool | None = None,
+        can_manage_bots: bool | None = None,
+        supports_guest_queries: bool | None = None,
+        supports_join_request_queries: bool | None = None,
+        has_topics_enabled: bool | None = None,
+        allows_users_to_create_topics: bool | None = None,
+        has_topic_sidebar: bool | None = None,
+        can_communicate_with_bots: bool | None = None,
+        callback_query_mode: str | None = None,
     ) -> bool:
         """Automate bot configuration (Bot API 10.5 ``setMySettings``)."""
         if callback_query_mode is not None and callback_query_mode not in ("default", "auto", "inline"):
